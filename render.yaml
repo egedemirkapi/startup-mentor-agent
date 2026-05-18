@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: startup-mentor-agent
+    runtime: python
+    region: oregon
+    plan: starter  # $7/mo — Free tier sleeps after inactivity
+    buildCommand: pip install -e . && playwright install chromium
+    startCommand: python -m mentor
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_TO
+        value: egedemirkapi@gmail.com
+      - key: INTEL_DB_PATH
+        value: /opt/render/project/src/data/items.db
+      - key: LOG_LEVEL
+        value: INFO
+    disk:
+      name: data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

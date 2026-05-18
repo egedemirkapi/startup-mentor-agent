@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Startup Mentor · {{ generated_at }}</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", sans-serif; color: #1a1a1a; line-height: 1.55; padding: 28px; }
+  h1 { font-size: 28px; border-bottom: 2px solid #000; padding-bottom: 8px; margin: 0 0 10px; }
+  h2 { font-size: 18px; margin-top: 32px; color: #444; text-transform: uppercase; letter-spacing: 0.05em; }
+  h3 { font-size: 16px; margin: 16px 0 6px; }
+  .meta { font-size: 11px; color: #888; margin-bottom: 14px; }
+  .verdict { display: inline-block; padding: 3px 10px; font-size: 11px; font-weight: 700;
+             border-radius: 3px; letter-spacing: 0.05em; }
+  .verdict-GO { background: #1f7a3a; color: #fff; }
+  .verdict-GO_WITH_CAVEATS { background: #b87600; color: #fff; }
+  .verdict-HOLD { background: #555; color: #fff; }
+  .idea-card { border: 1px solid #ddd; border-radius: 4px; padding: 18px 22px; margin: 18px 0; }
+  .section { margin: 8px 0 12px; }
+  .section-label { font-size: 10px; font-weight: 700; color: #999;
+                   text-transform: uppercase; letter-spacing: 0.05em; }
+  .section-body { font-size: 13px; margin-top: 3px; }
+  .stat-row { font-size: 11px; color: #666; margin: 10px 0; }
+  .stat-row span { margin-right: 16px; }
+  .killed { background: #fbeaea; border-left: 4px solid #c63030; padding: 10px 14px; margin: 12px 0; }
+  .killed .kill-title { font-weight: 600; font-size: 13px; }
+  .killed .kill-reason { font-size: 11px; color: #555; margin-top: 4px; }
+  a { color: #0066cc; text-decoration: none; }
+</style>
+</head>
+<body>
+<h1>Startup Mentor — Weekly Wedge Report</h1>
+<div class="meta">
+  Generated {{ generated_at }} ·
+  {{ items_ingested }} signals ingested ·
+  {{ ideas_generated }} ideas generated ·
+  {{ survivors|length }} survived all gates
+</div>
+
+<div class="stat-row" style="background:#f6f6f6;padding:12px 18px;border-radius:3px;">
+  <span><b>{{ ideas_generated }}</b> generated</span>
+  <span><b>{{ killed_saturation }}</b> killed by funded-competitor gate</span>
+  <span><b>{{ killed_frontier }}</b> killed by frontier-lab gate</span>
+  <span><b>{{ killed_b2b }}</b> killed by B2B gate</span>
+  <span><b>{{ survivors|length }}</b> survivors</span>
+</div>
+
+{% if survivors %}
+<h2>Survivors — Recommended Wedges</h2>
+{% for s in survivors %}
+<div class="idea-card">
+  <h3>{{ s.idea.title }}
+    <span class="verdict verdict-{{ s.strategy.verdict }}">{{ s.strategy.verdict }}</span>
+  </h3>
+
+  <div class="stat-row">
+    <span>Saturation: <b>{{ s.idea.saturation_tier }}</b></span>
+    <span>Funded comps: <b>{{ s.idea.funded_competitor_count }}</b></span>
+    <span>Demand: <b>{{ s.idea.demand_tier }}</b></span>
+    <span>Framework: {{ s.idea.framework_lens[:80] }}</span>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Problem</div>
+    <div class="section-body">{{ s.idea.problem }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Positioning</div>
+    <div class="section-body">{{ s.strategy.positioning }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">ICP detail</div>
+    <div class="section-body">{{ s.strategy.icp_detail }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Distribution wedge</div>
+    <div class="section-body">{{ s.strategy.distribution_wedge }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">First 10 customers</div>
+    <div class="section-body">{{ s.strategy.first_ten_customers }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Pricing hypothesis</div>
+    <div class="section-body">{{ s.strategy.pricing_hypothesis }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">6-month milestones</div>
+    <div class="section-body">{{ s.strategy.six_month_milestones }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">What would have to be true</div>
+    <div class="section-body">{{ s.strategy.what_would_have_to_be_true }}</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Key risks</div>
+    <div class="section-body">{{ s.strategy.key_risks }}</div>
+  </div>
+
+  {% if s.competitors %}
+  <div class="section">
+    <div class="section-label">Competitors referenced</div>
+    <div class="section-body">
+    {% for c in s.competitors %}
+      <div>[{{ c.citation_id }}] <a href="{{ c.url }}">{{ c.name }}</a>{% if c.funding_stage %} — {{ c.funding_stage }}{% endif %}</div>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if s.demand_signals %}
+  <div class="section">
+    <div class="section-label">Demand signals referenced</div>
+    <div class="section-body">
+    {% for d in s.demand_signals %}
+      <div>[{{ d.citation_id }}] {{ d.signal_type }} — <a href="{{ d.url }}">{{ d.url }}</a> ({{ d.tier }})</div>
+    {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<h2>No survivors this week</h2>
+<p>{{ no_survivor_explanation }}</p>
+{% endif %}
+
+{% if killed_examples %}
+<h2>Killed ideas (for visibility)</h2>
+{% for k in killed_examples %}
+<div class="killed">
+  <div class="kill-title">{{ k.title }}</div>
+  <div class="kill-reason">Killed at <b>{{ k.gate }}</b>: {{ k.reason }}</div>
+</div>
+{% endfor %}
+{% endif %}
+
+</body>
+</html>

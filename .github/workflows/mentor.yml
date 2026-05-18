@@ -1,0 +1,99 @@
+name: Startup Mentor — weekly digest
+
+on:
+  schedule:
+    # Daily 6am UTC — full pipeline run (compute + store; may or may not email)
+    - cron: '0 6 * * *'
+    # Sunday 9am UTC — weekly digest email
+    - cron: '0 9 * * 0'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: mentor-run
+      cancel-in-progress: false
+    steps:
+      - name: Checkout mentor repo
+        uses: actions/checkout@v4
+        with:
+          path: mentor
+
+      # The mentor reads from ai-intel-pipeline's items.db. We clone the
+      # intel repo and run it once first so items.db is fresh every cycle.
+      - name: Checkout ai-intel-pipeline
+        uses: actions/checkout@v4
+        with:
+          repository: egedemirkapi/ai-intel-pipeline
+          path: intel
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install intel + mentor deps
+        run: |
+          pip install -e ./intel
+          pip install -e ./mentor[dev]
+          python -m playwright install --with-deps chromium
+
+      - name: Restore intel state from cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            intel/data/items.db
+            intel/data/.started
+          key: ai-intel-state-shared-${{ github.run_id }}
+          restore-keys: |
+            ai-intel-state-shared-
+
+      - name: Refresh intel data (collect + enrich)
+        working-directory: intel
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          # Intel pipeline will send its own digest only if data/.started is fresh;
+          # for the mentor's purposes we just need items.db updated. If you don't
+          # want the intel email firing from the mentor workflow, comment out
+          # RESEND_API_KEY above.
+        run: python -m ai_intel --once
+
+      - name: Save intel state to cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            intel/data/items.db
+            intel/data/.started
+          key: ai-intel-state-shared-${{ github.run_id }}
+
+      - name: Run mentor pipeline once
+        working-directory: mentor
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          INTEL_DB_PATH: ${{ github.workspace }}/intel/data/items.db
+          LOG_LEVEL: INFO
+        run: python -m mentor --once
+
+      - name: Upload mentor digest PDF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mentor-digest-${{ github.run_id }}
+          path: mentor/output/*.pdf
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Upload mentor.db
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mentor-db-${{ github.run_id }}
+          path: mentor/data/mentor.db
+          retention-days: 90
+          if-no-files-found: ignore

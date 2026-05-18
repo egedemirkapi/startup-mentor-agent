@@ -1,0 +1,40 @@
+import base64
+import logging
+import os
+from pathlib import Path
+
+import resend
+
+logger = logging.getLogger(__name__)
+
+
+def send_digest_email(
+    to: str,
+    subject: str,
+    body_html: str,
+    pdf_path: Path,
+    sender: str = "onboarding@resend.dev",
+) -> str:
+    api_key = os.getenv("RESEND_API_KEY")
+    if not api_key:
+        raise RuntimeError("RESEND_API_KEY not set. Get one from resend.com dashboard.")
+    resend.api_key = api_key
+
+    pdf_bytes = pdf_path.read_bytes()
+    encoded = base64.b64encode(pdf_bytes).decode()
+
+    payload = {
+        "from": sender,
+        "to": to,
+        "subject": subject,
+        "html": body_html,
+        "attachments": [{
+            "filename": pdf_path.name,
+            "content": encoded,
+        }],
+    }
+
+    resp = resend.Emails.send(payload)
+    msg_id = resp.get("id") if isinstance(resp, dict) else getattr(resp, "id", None)
+    logger.info(f"Mentor digest sent: id={msg_id}")
+    return msg_id

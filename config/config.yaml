@@ -1,0 +1,24 @@
+llm:
+  hypothesis_model: claude-sonnet-4-6
+  deathtest_model: claude-haiku-4-5-20251001
+  strategy_model: claude-opus-4-7
+  # Model used for web_search calls (saturation + demand). Sonnet balances
+  # cost and instruction-following for the structured-JSON-with-search pattern.
+  search_model: claude-sonnet-4-6
+
+ingest:
+  window_days: 7
+  ai_relevance_threshold: 0.6
+
+saturation:
+  funded_competitor_kill_threshold: 2
+
+delivery:
+  email_to: egedemirkapi@gmail.com
+  weekly_cron: "0 9 * * 0"  # Sunday 9am UTC
+  daily_cron: "0 6 * * *"   # Daily 6am UTC (full pipeline run)
+
+paths:
+  intel_db: C:\Users\egede\ai-intel-pipeline\data\items.db
+  mentor_db: data/mentor.db
+  output_dir: output
