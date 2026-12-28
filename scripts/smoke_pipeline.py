@@ -229,7 +229,7 @@ async def main() -> None:
             ingest_window_days=7,
             ai_relevance_threshold=0.6,
             output_dir=Path("output"),
-            email_to="egedemirkapi@gmail.com",
+            email_to="you@example.com",
         )
     print("\n=== Pipeline result ===")
     print(json.dumps(result, indent=2))

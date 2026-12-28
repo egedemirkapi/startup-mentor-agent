@@ -12,7 +12,7 @@ services:
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_TO
-        value: egedemirkapi@gmail.com
+        value: you@example.com
       - key: INTEL_DB_PATH
         value: /opt/render/project/src/data/items.db
       - key: LOG_LEVEL
